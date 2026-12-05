@@ -374,3 +374,23 @@ M5 — pipeline running on a schedule since 2026-11-22.
 | Enes Akdeniz (230717022)   | [@se-230717022](https://github.com/se-230717022) |
 | Nihat Avcı (230719001)     | [@se-230719001](https://github.com/se-230719001) |
 | Mehmetali Açık (240719001) | [@se-240719001](https://github.com/se-240719001) |
+
+## Serving layer (M6)
+
+Tables designed for the questions, built by `src/build_serving.py` from the cleaned tables in one transaction and checked by `src/validate_serving.py`. Full design and measurements: [docs/design.md](docs/design.md).
+
+- `serving_weather_airport_hour`: one row per airport per UTC hour (trusted values, local date and hour, forecast marked).
+- `serving_traffic_airport_snapshot`: one row per airport per ADS-B snapshot (counts and the sum behind the mean speed).
+- `serving_airport_day`: one row per airport per local calendar day (additive parts of the mean gust and traffic, `is_valid_day`, weekend, holiday).
+
+```
+location_airport + weather_hourly_clean + aircraft_state_clean
+      -> serving_weather_airport_hour, serving_traffic_airport_snapshot -> serving_airport_day
+```
+
+```bash
+python src/run_pipeline.py --skip-ingest   # rebuilds core and serving layer, then validates both
+python src/measure.py                      # sizes, plans and times quoted in docs/design.md
+```
+
+Status: M6, serving layer built by the pipeline; design justified in docs/design.md.

@@ -1,4 +1,4 @@
-"""M5 runner: one command that runs ingest -> load -> clean -> validate, honestly.
+"""M5 runner: one command that runs ingest -> load -> clean -> build_serving -> validate -> validate_serving, honestly.
 
     python src/run_pipeline.py                          # fetch, load, clean, validate
     python src/run_pipeline.py --skip-ingest            # rebuild from landed raw data (no network)
@@ -32,7 +32,9 @@ STEPS = [
     ("src/ingest.py", 900),
     ("src/load.py", 900),
     ("src/clean.py", 900),
+    ("src/build_serving.py", 600),
     ("src/validate.py", 600),
+    ("src/validate_serving.py", 600),
 ]
 EXIT_LOCKED = 75
 EXIT_TIMEOUT = 124
@@ -157,7 +159,7 @@ def run_step(step, timeout, run_time_text, skip_ingest=False):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run ingest -> load -> clean -> validate.")
+    parser = argparse.ArgumentParser(description="Run ingest -> load -> clean -> build_serving -> validate -> validate_serving.")
     add_run_time_argument(parser)
     parser.add_argument("--skip-ingest", action="store_true",
                         help="do not fetch: rebuild everything from the landed raw data")
