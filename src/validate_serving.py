@@ -11,8 +11,6 @@ import sys
 import serving_config as sc
 from db import DB_PATH, add_run_time_argument, connect
 
-W, T, D = "serving_weather_airport_hour", "serving_traffic_airport_snapshot", "serving_airport_day"
-
 # Core numbers, computed from the CLEANED tables with the same rules as the build (values are bound).
 CORE_WEATHER_ROWS = "SELECT COUNT(*) FROM weather_hourly_clean AS w JOIN location_airport AS m ON m.location_key = w.location_key"
 CORE_OBSERVED_HOURS = CORE_WEATHER_ROWS + " WHERE w.is_forecast = 0"
@@ -59,8 +57,8 @@ DAY_VS_HOURS = """SELECT COUNT(*) FROM serving_airport_day AS d WHERE d.n_hours 
 FLAGGED_HOLIDAYS = "SELECT local_date FROM serving_airport_day WHERE is_holiday = 1 GROUP BY local_date"
 DATE_RANGE = "SELECT MIN(local_date), MAX(local_date) FROM serving_airport_day"
 N_AIRPORTS = "SELECT COUNT(DISTINCT iata) FROM serving_airport_day"
-DISTINCT_TIMES = f"SELECT DISTINCT observed_at, local_date, local_hour FROM {W}"
-DISTINCT_SNAPS = f"SELECT DISTINCT snapshot, local_date, local_hour FROM {T}"
+DISTINCT_TIMES = "SELECT DISTINCT observed_at, local_date, local_hour FROM serving_weather_airport_hour"
+DISTINCT_SNAPS = "SELECT DISTINCT snapshot, local_date, local_hour FROM serving_traffic_airport_snapshot"
 COVERAGE = "SELECT COUNT(*), SUM(is_valid_day = 0) FROM serving_airport_day"
 
 GUST = {"f1": sc.GUST_FLAGS[0], "f2": sc.GUST_FLAGS[1]}
@@ -74,11 +72,11 @@ def scalar(con, sql, params=()):
 def check_reconciliation(con):
     name = "reconciliation: serving rows and sums equal the cleaned core"
     pairs = [
-        ("weather hours", scalar(con, f"SELECT COUNT(*) FROM {W}"), scalar(con, CORE_WEATHER_ROWS)),
-        ("observed hours (day table)", scalar(con, f"SELECT COALESCE(SUM(n_hours), 0) FROM {D}"), scalar(con, CORE_OBSERVED_HOURS)),
-        ("trusted gusts (day table)", scalar(con, f"SELECT COALESCE(SUM(n_gust), 0) FROM {D}"), scalar(con, CORE_TRUSTED_GUSTS, GUST)),
-        ("aircraft states (snapshot table)", scalar(con, f"SELECT COALESCE(SUM(n_aircraft), 0) FROM {T}"), scalar(con, CORE_TRAFFIC_STATES, TRAFFIC)),
-        ("aircraft states (day table)", scalar(con, f"SELECT COALESCE(SUM(sum_aircraft), 0) FROM {D}"), scalar(con, CORE_TRAFFIC_STATES, TRAFFIC)),
+        ("weather hours", scalar(con, "SELECT COUNT(*) FROM serving_weather_airport_hour"), scalar(con, CORE_WEATHER_ROWS)),
+        ("observed hours (day table)", scalar(con, "SELECT COALESCE(SUM(n_hours), 0) FROM serving_airport_day"), scalar(con, CORE_OBSERVED_HOURS)),
+        ("trusted gusts (day table)", scalar(con, "SELECT COALESCE(SUM(n_gust), 0) FROM serving_airport_day"), scalar(con, CORE_TRUSTED_GUSTS, GUST)),
+        ("aircraft states (snapshot table)", scalar(con, "SELECT COALESCE(SUM(n_aircraft), 0) FROM serving_traffic_airport_snapshot"), scalar(con, CORE_TRAFFIC_STATES, TRAFFIC)),
+        ("aircraft states (day table)", scalar(con, "SELECT COALESCE(SUM(sum_aircraft), 0) FROM serving_airport_day"), scalar(con, CORE_TRAFFIC_STATES, TRAFFIC)),
     ]
     bad = ["%s: serving %d, core %d" % p for p in pairs if p[1] != p[2]]
     return ("STOP", name, "; ".join(bad)) if bad else ("PASS", name, ", ".join("%s %d" % (p[0], p[1]) for p in pairs))
@@ -127,7 +125,7 @@ def check_calendar(con):
     expected = {d for d in sc.HOLIDAYS if first <= d <= last}
     flagged = {r[0] for r in con.execute(FLAGGED_HOLIDAYS)}
     n_air = scalar(con, N_AIRPORTS)
-    full = scalar(con, f"SELECT COUNT(*) FROM {D} WHERE is_holiday = 1") == n_air * len(expected)
+    full = scalar(con, "SELECT COUNT(*) FROM serving_airport_day WHERE is_holiday = 1") == n_air * len(expected)
     if flagged != expected or not full:
         return "STOP", name, "expected %s, flagged %s" % (sorted(expected), sorted(flagged))
     return "PASS", name, "%d holiday(s) flagged at every airport" % len(expected)

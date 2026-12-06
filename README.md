@@ -377,7 +377,7 @@ M5 — pipeline running on a schedule since 2026-11-22.
 
 ## Serving layer (M6)
 
-Tables designed for the questions, built by `src/build_serving.py` from the cleaned tables in one transaction and checked by `src/validate_serving.py`. Full design and measurements: [docs/design.md](docs/design.md).
+Tables designed for the questions, built by `src/build_serving.py` from the cleaned tables in one transaction and checked by `src/validate_serving.py`. Full design, diagram and measurements: [docs/design.md](docs/design.md) (section 2 has the diagram).
 
 - `serving_weather_airport_hour`: one row per airport per UTC hour (trusted values, local date and hour, forecast marked).
 - `serving_traffic_airport_snapshot`: one row per airport per ADS-B snapshot (counts and the sum behind the mean speed).
@@ -393,4 +393,4 @@ python src/run_pipeline.py --skip-ingest   # rebuilds core and serving layer, th
 python src/measure.py                      # sizes, plans and times quoted in docs/design.md
 ```
 
-Status: M6, serving layer built by the pipeline; design justified in docs/design.md.
+Status: M6 — serving layer built by the pipeline since 2026-12-06; design justified in docs/design.md.

@@ -34,7 +34,7 @@ QUERIES = {   # the questions of docs/design.md, section 1, answered from the se
 }
 
 GROWTH_TABLE = "serving_weather_airport_hour"   # the largest serving table
-GROWTH_SQL = ("SELECT COUNT(*), COUNT(DISTINCT local_date) FROM " + GROWTH_TABLE + " WHERE is_forecast = 0")
+GROWTH_SQL = "SELECT COUNT(*), COUNT(DISTINCT local_date) FROM serving_weather_airport_hour WHERE is_forecast = 0"
 
 
 def plan(con, sql):
@@ -61,13 +61,25 @@ def bench_100x(src):
     mem = sqlite3.connect(":memory:")
     mem.execute("CREATE TABLE bench (iata TEXT, observed_at TEXT, local_date TEXT, gust_kmh REAL, "
                 "PRIMARY KEY (iata, observed_at))")
-    rows = src.execute("SELECT iata, observed_at, local_date, gust_kmh FROM " + GROWTH_TABLE).fetchall()
+    rows = src.execute("SELECT iata, observed_at, local_date, gust_kmh FROM serving_weather_airport_hour").fetchall()
     for i in range(100):   # 100 copies, each under its own airport code so the key stays unique
         mem.executemany("INSERT INTO bench VALUES (?, ?, ?, ?)", [(f"{r[0]}#{i}",) + r[1:] for r in rows])
     n = mem.execute("SELECT COUNT(*) FROM bench").fetchone()[0]
     print(f"\n100x synthetic copy of {GROWTH_TABLE}: {n:,} rows (in memory)\n"
           f"  plan: {plan(mem, BENCH_SQL)}\n  time: {timed(mem, BENCH_SQL):.2f} ms (median of 5)")
     mem.close()
+
+def compare_core_and_serving(con):
+    """M4 query 06 (cleaned core) against its serving-layer version: same question, same answer."""
+    root = pathlib.Path(__file__).resolve().parent.parent / "sql" / "queries"
+    core_sql = (root / "06_gust_mean_clean.sql").read_text(encoding="utf-8")
+    serving_sql = (root / "07_gust_mean_serving.sql").read_text(encoding="utf-8")
+    core = con.execute(core_sql, {"f1": "ok", "f2": "unusual_high", "f3": None}).fetchall()
+    serving = con.execute(serving_sql).fetchall()
+    print("\nCore (06_gust_mean_clean.sql) vs serving (07_gust_mean_serving.sql): mean gust per airport")
+    for c_row, s_row in zip(core, serving):
+        print(f"  {c_row[0]:4s} core {c_row[3]:6.2f} (n_gust {c_row[2]})   serving {s_row[3]:6.2f} (n_gust {s_row[2]})")
+    print("  same answer:", "yes" if core == serving else "NO")
 
 
 def main():
@@ -92,6 +104,7 @@ def main():
           f"(about {days_to_100x / 365:.1f} years)")
     for name, sql in QUERIES.items():
         print(f"\n{name}\n  plan: {plan(con, sql)}\n  time: {timed(con, sql):.2f} ms (median of 5)")
+    compare_core_and_serving(con)
     bench_100x(con)
     con.close()
     return 0
