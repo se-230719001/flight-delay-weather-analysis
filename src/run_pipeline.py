@@ -1,4 +1,5 @@
-"""M5 runner: one command that runs ingest -> load -> clean -> build_serving -> validate -> validate_serving, honestly.
+"""M5 runner: one command that runs ingest -> load -> clean -> build_serving -> build_training -> validate ->
+    validate_serving -> validate_training -> train_model, honestly.
 
     python src/run_pipeline.py                          # fetch, load, clean, validate
     python src/run_pipeline.py --skip-ingest            # rebuild from landed raw data (no network)
@@ -33,8 +34,11 @@ STEPS = [
     ("src/load.py", 900),
     ("src/clean.py", 900),
     ("src/build_serving.py", 600),
+    ("src/build_training.py", 600),      # M7: training table, right after the serving layer
     ("src/validate.py", 600),
     ("src/validate_serving.py", 600),
+    ("src/validate_training.py", 600),   # M7: STOP checks on the training table
+    ("src/train_model.py", 900),         # M7: baselines, tuning, one test, model + card (every run)
 ]
 EXIT_LOCKED = 75
 EXIT_TIMEOUT = 124
@@ -137,7 +141,7 @@ def as_text(value):
     return value.decode("utf-8", "replace") if isinstance(value, bytes) else value
 
 
-def run_step(step, timeout, run_time_text, skip_ingest=False):
+def run_step(step, timeout, run_time_text, skip_ingest=False, run_id=None):
     """Run one step as its own process. Returns (exit_code, output)."""
     cmd = [sys.executable, step, "--run-time", run_time_text]
     if DRILL_HANG_STEP == step:
@@ -145,6 +149,8 @@ def run_step(step, timeout, run_time_text, skip_ingest=False):
     if TIMEOUT_OVERRIDE:
         timeout = float(TIMEOUT_OVERRIDE)
     env = dict(os.environ, PYTHONIOENCODING="utf-8")   # Windows consoles are not UTF-8
+    if run_id:
+        env["PIPELINE_RUN_ID"] = run_id      # M7: train_model.py writes it into the model card
     if skip_ingest:
         env["PIPELINE_INGEST_SKIPPED"] = "1"   # validate.py: a rebuild fetches nothing, so no volume WARN
     try:
@@ -180,7 +186,7 @@ def main(argv=None):
         for step, timeout in steps:
             print(f"--- {step} ---", flush=True)
             started_at = wall_clock()
-            code, output = run_step(step, timeout, run_time_text, args.skip_ingest)
+            code, output = run_step(step, timeout, run_time_text, args.skip_ingest, run_id)
             finished_at = wall_clock()
             log_step(run_id, run_time_text, step, started_at, finished_at, code,
                      summarize(output, code))
