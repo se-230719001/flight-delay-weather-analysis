@@ -397,13 +397,15 @@ Status: M6 — serving layer built by the pipeline since 2026-12-06; design just
 
 ## Model (M7)
 
-We predict how many aircraft are near an airport (the OpenSky count within about 28 km) at an ADS-B snapshot, two hours ahead, for five Turkish airports, from the weather up to that moment, the clock and the airport's last known count. There are no flight delays in our data, so delays are not predicted (docs/model_report.md, section 1).
+<!-- M7:BEGIN (written by src/write_report.py from the card) -->
+We predict how many aircraft are near an airport (the OpenSky count within about 28 km) at an ADS-B snapshot, 2 hours ahead, for five Turkish airports, from the weather up to that moment, the clock and the airport's last known count. There are no flight delays in our data, so delays are not predicted (docs/model_report.md, section 1).
 
-Key line (test set, last 7 snapshot days): MAE 1.94 aircraft for the model against 1.94 for the best baseline (airport training mean); difference -0.01 [-0.02, 0.01] (paired bootstrap over days). The difference is not established, and the ceiling allowed about 1%.
+Key line (test set, 2026-12-06 to 2026-12-15, 7 days): MAE 2.09 aircraft for the ridge model and 2.09 for the forest, against 2.10 for the best baseline (airport_training_mean); ridge minus baseline -0.01 [-0.03, 0.01], forest minus baseline -0.01 [-0.05, 0.03] (paired bootstrap over days). The difference is not established (the interval contains zero).
 
 ```bash
-python src/run_pipeline.py --skip-ingest   # rebuilds serving layer, training table, model and card
+python src/run_pipeline.py --skip-ingest   # rebuilds serving layer, training table, models, card and report
 cat models/airport_traffic_ridge.json      # every number in docs/model_report.md
 ```
 
-Status: M7 — model trained by the pipeline since 2026-12-12; evaluation in docs/model_report.md.
+Status: M7 — model trained by the pipeline since 2026-12-14; evaluation in docs/model_report.md.
+<!-- M7:END -->

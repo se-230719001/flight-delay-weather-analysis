@@ -1,0 +1,19 @@
+Recorded 2026-12-15 on the data of that day.
+$ TRAINING_DRILL=leak python src/build_training.py
+WARN: TRAINING_DRILL=leak is set: this build is broken on purpose
+training table built: 375 rows (one per airport-snapshot), 28 target days, 2026-10-09 to 2026-12-15
+STATUS: COMPLETE
+(exit code 0: the build itself succeeds; it is the check that must stop it)
+
+$ python src/validate_training.py
+PASS  every target row is a valid unit of the serving layer                                           every row matches serving_traffic_airport_snapshot; none lost
+STOP  features come from the time they claim (weather hour and last snapshot <= prediction time)      375 rows use a weather hour later than the prediction time, 0 use a later snapshot, 0 feature values differ from their source hour
+PASS  one row per unit (airport, snapshot)                                                            375 rows, 375 distinct units
+WARN  weather features present (a NULL is imputed in the model, with the training median)             1 of 375 rows have no trusted gust at the feature hour
+4 checks: 2 PASS, 1 WARN, 1 STOP
+STATUS: FAILED
+(exit code 1)
+
+$ TRAINING_DRILL=leak python src/run_pipeline.py --skip-ingest
+PIPELINE FAILED at src/validate_training.py (exit code 1). Later steps did not run. Run 26b66ed7.
+(runner exit code 1; train_model.py did not run, so the previous model, card and report stayed)

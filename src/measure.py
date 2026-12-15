@@ -38,7 +38,8 @@ GROWTH_SQL = "SELECT COUNT(*), COUNT(DISTINCT local_date) FROM serving_weather_a
 
 
 def plan(con, sql):
-    return " | ".join(row[3] for row in con.execute("EXPLAIN QUERY PLAN " + sql))
+    statement = "EXPLAIN QUERY PLAN " + sql           # a fixed prefix on a fixed query text, no value
+    return " | ".join(row[3] for row in con.execute(statement))
 
 
 def timed(con, sql, n=5):
