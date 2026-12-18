@@ -2,14 +2,14 @@
   "target": "n_aircraft: ADS-B aircraft within 0.25 degrees (about 28 km) of the airport at an OpenSky snapshot (clean position flags, nearest-airport assignment; serving_traffic_airport_snapshot)",
   "unit": "one row = one airport (5) at one ADS-B snapshot",
   "prediction_time": "2 hours before the snapshot (weather of the hour known by then; the airport's last earlier snapshot)",
-  "built_from_run_id": "3e50a06f",
+  "built_from_run_id": "927b0bf0",
   "training_window": [
     "2026-10-09",
-    "2026-12-05"
+    "2026-12-07"
   ],
   "test_window": [
-    "2026-12-06",
-    "2026-12-15"
+    "2026-12-08",
+    "2026-12-18"
   ],
   "features": [
     "local_hour",
@@ -31,342 +31,367 @@
       "hour_sq",
       "is_weekend",
       "is_holiday",
-      "last_anom"
+      "last_anom",
+      "gust_kmh",
+      "wind_speed_kmh",
+      "precipitation_mm",
+      "cape_jkg",
+      "gust_max_6h"
     ],
     "settings": {
-      "max_depth": 2,
+      "max_depth": 4,
       "min_samples_leaf": 40,
-      "feature_set": "calendar"
+      "feature_set": "calendar+weather"
     },
     "settings_chosen_by": "same development scheme as the ridge; grid: feature set x (max_depth, min_samples_leaf) [[2, 5], [2, 15], [2, 40], [4, 5], [4, 15], [4, 40]]; training days only",
-    "uncertainty": "forest - airport_training_mean, paired bootstrap over the 7 test days, 10,000 resamples: -0.01 [-0.05, 0.03]",
-    "guard_fallbacks_on_test": 0
+    "uncertainty": "forest - airport_training_mean, paired bootstrap over the 7 test days, 10,000 resamples: 0.06 [-0.00, 0.09]",
+    "guard_fallbacks_on_test": 2
   },
   "baselines": {
     "airport_training_mean": {
-      "ADB": 0.814,
-      "AYT": 5.22,
-      "ESB": 1.712,
-      "IST": 11.932,
-      "SAW": 6.475
+      "ADB": 0.781,
+      "AYT": 5.047,
+      "ESB": 1.922,
+      "IST": 11.953,
+      "SAW": 6.531
     },
     "persistence": "the airport's last snapshot count known at prediction time (the training mean when there is none)",
     "best_baseline_chosen_on_development_data": "airport_training_mean"
   },
   "metrics": {
     "metric": "MAE (aircraft)",
-    "model": 2.09,
-    "model (alternative feature set)": 2.09,
-    "forest": 2.09,
-    "forest (alternative feature set)": 2.11,
-    "airport_training_mean": 2.1,
-    "persistence": 2.41
+    "model": 2.04,
+    "model (alternative feature set)": 2.04,
+    "forest": 2.1,
+    "forest (alternative feature set)": 2.07,
+    "airport_training_mean": 2.04,
+    "persistence": 2.51
   },
-  "uncertainty": "model - airport_training_mean, paired bootstrap over the 7 test days, 10,000 resamples: -0.01 [-0.03, 0.01]",
-  "guard": "fall back to the airport training mean when local_hour or a weather input is outside its training range; 0 of 80 test rows fell back",
-  "known_limits": "5 airports and about 28 snapshot days; snapshots are irregular and cluster in a few days; no schedule or delay data, so delays are not predicted; no weather forecast is stored; trained on Oct-Dec only; do not use for other airports, seasons or hours outside the training range (the guard then returns the airport mean).",
+  "uncertainty": "model - airport_training_mean, paired bootstrap over the 7 test days, 10,000 resamples: -0.00 [-0.03, 0.02]",
+  "guard": "fall back to the airport training mean when local_hour or a weather input is outside its training range; 2 of 85 test rows fell back",
+  "known_limits": "5 airports and about 30 snapshot days; snapshots are irregular and cluster in a few days; no schedule or delay data, so delays are not predicted; no weather forecast is stored; trained on Oct-Dec only; do not use for other airports, seasons or hours outside the training range (the guard then returns the airport mean).",
   "details": {
     "table": {
-      "rows": 375,
-      "snapshots": 75,
-      "target_days": 28,
+      "rows": 405,
+      "snapshots": 81,
+      "target_days": 30,
       "first_day": "2026-10-09",
-      "last_day": "2026-12-15",
+      "last_day": "2026-12-18",
       "missing_gust_rows": 0,
       "rows_without_persistence": 5
     },
     "rows": {
-      "train": 295,
-      "test": 80,
-      "train_days": 21,
+      "train": 320,
+      "test": 85,
+      "train_days": 23,
       "test_days": 7,
       "test_day_list": [
-        "2026-12-06",
-        "2026-12-07",
         "2026-12-08",
         "2026-12-09",
         "2026-12-10",
         "2026-12-11",
-        "2026-12-15"
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-18"
       ]
     },
     "lead_hours": 2,
     "window_hours": 6,
     "development_mae_baselines": {
-      "airport_training_mean": 2.172,
-      "persistence": 2.728
+      "airport_training_mean": 2.182,
+      "persistence": 2.733
     },
     "families": {
       "ridge": {
         "chosen_set": "calendar",
         "chosen_setting": "1000.0",
-        "dev_mae": 2.175,
+        "dev_mae": 2.187,
         "other_set": "calendar+weather",
         "other_setting": "1000.0",
-        "other_dev_mae": 2.178,
+        "other_dev_mae": 2.191,
         "grid": {
-          "calendar | alpha 0.1": 2.262,
-          "calendar | alpha 1.0": 2.261,
-          "calendar | alpha 10.0": 2.251,
-          "calendar | alpha 30.0": 2.234,
-          "calendar | alpha 100.0": 2.208,
-          "calendar | alpha 300.0": 2.187,
-          "calendar | alpha 1000.0": 2.175,
-          "calendar+weather | alpha 0.1": 2.282,
-          "calendar+weather | alpha 1.0": 2.278,
-          "calendar+weather | alpha 10.0": 2.258,
-          "calendar+weather | alpha 30.0": 2.242,
-          "calendar+weather | alpha 100.0": 2.217,
-          "calendar+weather | alpha 300.0": 2.194,
-          "calendar+weather | alpha 1000.0": 2.178
+          "calendar | alpha 0.1": 2.271,
+          "calendar | alpha 1.0": 2.27,
+          "calendar | alpha 10.0": 2.261,
+          "calendar | alpha 30.0": 2.247,
+          "calendar | alpha 100.0": 2.22,
+          "calendar | alpha 300.0": 2.199,
+          "calendar | alpha 1000.0": 2.187,
+          "calendar+weather | alpha 0.1": 2.273,
+          "calendar+weather | alpha 1.0": 2.269,
+          "calendar+weather | alpha 10.0": 2.26,
+          "calendar+weather | alpha 30.0": 2.249,
+          "calendar+weather | alpha 100.0": 2.225,
+          "calendar+weather | alpha 300.0": 2.205,
+          "calendar+weather | alpha 1000.0": 2.191
         },
         "nested_rolling_origin": [
           {
-            "origin": "2026-11-22",
-            "check_rows": 75,
+            "origin": "2026-11-23",
+            "check_rows": 80,
             "set": "calendar+weather",
             "setting": "1000.0",
-            "model": 1.949,
-            "airport_training_mean": 1.946,
-            "persistence": 2.227
+            "model": 2.19,
+            "airport_training_mean": 2.188,
+            "persistence": 2.375
           },
           {
-            "origin": "2026-11-25",
-            "check_rows": 70,
-            "set": "calendar+weather",
-            "setting": "10.0",
-            "model": 2.907,
-            "airport_training_mean": 2.727,
-            "persistence": 3.343
-          },
-          {
-            "origin": "2026-11-29",
-            "check_rows": 70,
+            "origin": "2026-11-27",
+            "check_rows": 100,
             "set": "calendar",
             "setting": "1000.0",
-            "model": 1.837,
-            "airport_training_mean": 1.844,
-            "persistence": 2.614
+            "model": 2.5,
+            "airport_training_mean": 2.496,
+            "persistence": 2.88
+          },
+          {
+            "origin": "2026-12-02",
+            "check_rows": 55,
+            "set": "calendar+weather",
+            "setting": "1000.0",
+            "model": 1.883,
+            "airport_training_mean": 1.863,
+            "persistence": 2.945
           }
         ],
         "nested_rolling_origin_mean": {
-          "model": 2.231,
-          "airport_training_mean": 2.172,
-          "persistence": 2.728
+          "model": 2.191,
+          "airport_training_mean": 2.182,
+          "persistence": 2.733
         },
         "importance_or_coefficients_final": {
-          "local_hour": -0.008,
-          "hour_sq": -0.018,
-          "is_weekend": -0.039,
+          "local_hour": -0.017,
+          "hour_sq": -0.028,
+          "is_weekend": -0.048,
           "is_holiday": 0.0,
-          "last_anom": 0.079
+          "last_anom": 0.073
         },
         "by_origin": [
           {
-            "origin": "2026-11-22",
-            "local_hour": 0.011,
-            "hour_sq": 0.005,
-            "is_weekend": 0.03,
+            "origin": "2026-11-23",
+            "local_hour": 0.006,
+            "hour_sq": -0.002,
+            "is_weekend": 0.025,
             "is_holiday": 0.0,
-            "last_anom": -0.018
+            "last_anom": -0.017
           },
           {
-            "origin": "2026-11-25",
-            "local_hour": 0.017,
-            "hour_sq": -0.015,
-            "is_weekend": 0.053,
+            "origin": "2026-11-27",
+            "local_hour": 0.02,
+            "hour_sq": -0.012,
+            "is_weekend": 0.056,
             "is_holiday": 0.0,
-            "last_anom": 0.008
+            "last_anom": 0.005
           },
           {
-            "origin": "2026-11-29",
-            "local_hour": 0.009,
-            "hour_sq": -0.013,
-            "is_weekend": -0.03,
+            "origin": "2026-12-02",
+            "local_hour": 0.006,
+            "hour_sq": -0.011,
+            "is_weekend": -0.011,
             "is_holiday": 0.0,
-            "last_anom": 0.08
+            "last_anom": 0.099
           }
         ]
       },
       "forest": {
-        "chosen_set": "calendar",
-        "chosen_setting": "(2, 40)",
-        "dev_mae": 2.174,
-        "other_set": "calendar+weather",
+        "chosen_set": "calendar+weather",
+        "chosen_setting": "(4, 40)",
+        "dev_mae": 2.179,
+        "other_set": "calendar",
         "other_setting": "(2, 40)",
-        "other_dev_mae": 2.188,
+        "other_dev_mae": 2.193,
         "grid": {
-          "calendar | max_depth 2, min_samples_leaf 5": 2.265,
-          "calendar | max_depth 2, min_samples_leaf 15": 2.197,
-          "calendar | max_depth 2, min_samples_leaf 40": 2.174,
-          "calendar | max_depth 4, min_samples_leaf 5": 2.275,
-          "calendar | max_depth 4, min_samples_leaf 15": 2.204,
-          "calendar | max_depth 4, min_samples_leaf 40": 2.174,
-          "calendar+weather | max_depth 2, min_samples_leaf 5": 2.266,
-          "calendar+weather | max_depth 2, min_samples_leaf 15": 2.197,
-          "calendar+weather | max_depth 2, min_samples_leaf 40": 2.188,
-          "calendar+weather | max_depth 4, min_samples_leaf 5": 2.286,
-          "calendar+weather | max_depth 4, min_samples_leaf 15": 2.204,
-          "calendar+weather | max_depth 4, min_samples_leaf 40": 2.188
+          "calendar | max_depth 2, min_samples_leaf 5": 2.258,
+          "calendar | max_depth 2, min_samples_leaf 15": 2.193,
+          "calendar | max_depth 2, min_samples_leaf 40": 2.193,
+          "calendar | max_depth 4, min_samples_leaf 5": 2.287,
+          "calendar | max_depth 4, min_samples_leaf 15": 2.213,
+          "calendar | max_depth 4, min_samples_leaf 40": 2.193,
+          "calendar+weather | max_depth 2, min_samples_leaf 5": 2.281,
+          "calendar+weather | max_depth 2, min_samples_leaf 15": 2.194,
+          "calendar+weather | max_depth 2, min_samples_leaf 40": 2.179,
+          "calendar+weather | max_depth 4, min_samples_leaf 5": 2.305,
+          "calendar+weather | max_depth 4, min_samples_leaf 15": 2.205,
+          "calendar+weather | max_depth 4, min_samples_leaf 40": 2.179
         },
         "nested_rolling_origin": [
           {
-            "origin": "2026-11-22",
-            "check_rows": 75,
+            "origin": "2026-11-23",
+            "check_rows": 80,
             "set": "calendar",
             "setting": "(2, 40)",
-            "model": 1.951,
-            "airport_training_mean": 1.946,
-            "persistence": 2.227
+            "model": 2.193,
+            "airport_training_mean": 2.188,
+            "persistence": 2.375
           },
           {
-            "origin": "2026-11-25",
-            "check_rows": 70,
+            "origin": "2026-11-27",
+            "check_rows": 100,
             "set": "calendar",
             "setting": "(2, 15)",
-            "model": 2.773,
-            "airport_training_mean": 2.727,
-            "persistence": 3.343
+            "model": 2.514,
+            "airport_training_mean": 2.496,
+            "persistence": 2.88
           },
           {
-            "origin": "2026-11-29",
-            "check_rows": 70,
+            "origin": "2026-12-02",
+            "check_rows": 55,
             "set": "calendar",
             "setting": "(2, 40)",
-            "model": 1.83,
-            "airport_training_mean": 1.844,
-            "persistence": 2.614
+            "model": 1.894,
+            "airport_training_mean": 1.863,
+            "persistence": 2.945
           }
         ],
         "nested_rolling_origin_mean": {
-          "model": 2.185,
-          "airport_training_mean": 2.172,
-          "persistence": 2.728
+          "model": 2.2,
+          "airport_training_mean": 2.182,
+          "persistence": 2.733
         },
         "importance_or_coefficients_final": {
-          "local_hour": 0.154,
-          "hour_sq": 0.153,
-          "is_weekend": 0.106,
+          "local_hour": 0.053,
+          "hour_sq": 0.086,
+          "is_weekend": 0.07,
           "is_holiday": 0.0,
-          "last_anom": 0.587
+          "last_anom": 0.279,
+          "gust_kmh": 0.199,
+          "wind_speed_kmh": 0.243,
+          "precipitation_mm": 0.0,
+          "cape_jkg": 0.002,
+          "gust_max_6h": 0.069
         },
         "by_origin": [
           {
-            "origin": "2026-11-22",
+            "origin": "2026-11-23",
             "local_hour": 0.0,
             "hour_sq": 0.0,
             "is_weekend": 0.0,
             "is_holiday": 0.0,
-            "last_anom": 0.0
+            "last_anom": 0.0,
+            "gust_kmh": 0.0,
+            "wind_speed_kmh": 0.0,
+            "precipitation_mm": 0.0,
+            "cape_jkg": 0.0,
+            "gust_max_6h": 0.0
           },
           {
-            "origin": "2026-11-25",
-            "local_hour": 0.47,
-            "hour_sq": 0.12,
+            "origin": "2026-11-27",
+            "local_hour": 0.28,
+            "hour_sq": 0.02,
             "is_weekend": 0.0,
             "is_holiday": 0.0,
-            "last_anom": 0.41
+            "last_anom": 0.19,
+            "gust_kmh": 0.29,
+            "wind_speed_kmh": 0.14,
+            "precipitation_mm": 0.0,
+            "cape_jkg": 0.0,
+            "gust_max_6h": 0.08
           },
           {
-            "origin": "2026-11-29",
-            "local_hour": 0.236,
-            "hour_sq": 0.28,
-            "is_weekend": 0.066,
+            "origin": "2026-12-02",
+            "local_hour": 0.055,
+            "hour_sq": 0.087,
+            "is_weekend": 0.016,
             "is_holiday": 0.0,
-            "last_anom": 0.419
+            "last_anom": 0.342,
+            "gust_kmh": 0.196,
+            "wind_speed_kmh": 0.185,
+            "precipitation_mm": 0.0,
+            "cape_jkg": 0.003,
+            "gust_max_6h": 0.116
           }
         ]
       }
     },
     "best_family_on_development_data": "forest",
     "train_mae": {
-      "model": 1.99,
+      "model": 1.98,
       "model (alternative feature set)": 1.98,
-      "forest": 1.95,
-      "forest (alternative feature set)": 1.93,
-      "airport_training_mean": 2.0,
+      "forest": 1.93,
+      "forest (alternative feature set)": 1.97,
+      "airport_training_mean": 1.99,
       "persistence": 2.59
     },
     "test_mae": {
-      "model": 2.09,
-      "model (alternative feature set)": 2.09,
-      "forest": 2.09,
-      "forest (alternative feature set)": 2.11,
-      "airport_training_mean": 2.1,
-      "persistence": 2.41
+      "model": 2.04,
+      "model (alternative feature set)": 2.04,
+      "forest": 2.1,
+      "forest (alternative feature set)": 2.07,
+      "airport_training_mean": 2.04,
+      "persistence": 2.51
     },
     "test_signed_error": {
       "model": {
-        "mean_error": 0.54,
-        "under_forecast_share": 0.35
+        "mean_error": 0.45,
+        "under_forecast_share": 0.376
       },
       "model (alternative feature set)": {
-        "mean_error": 0.54,
-        "under_forecast_share": 0.35
+        "mean_error": 0.44,
+        "under_forecast_share": 0.376
       },
       "forest": {
-        "mean_error": 0.47,
-        "under_forecast_share": 0.35
+        "mean_error": 0.49,
+        "under_forecast_share": 0.365
       },
       "forest (alternative feature set)": {
-        "mean_error": 0.56,
-        "under_forecast_share": 0.362
+        "mean_error": 0.5,
+        "under_forecast_share": 0.365
       },
       "airport_training_mean": {
-        "mean_error": 0.56,
-        "under_forecast_share": 0.35
+        "mean_error": 0.44,
+        "under_forecast_share": 0.365
       },
       "persistence": {
-        "mean_error": -0.46,
-        "under_forecast_share": 0.463
+        "mean_error": 0.13,
+        "under_forecast_share": 0.388
       }
     },
     "ceiling": {
       "phi_last_snapshot": {
-        "phi": 0.124,
-        "rows": 290,
-        "ceiling_sqrt_1_minus_phi2": 0.992
+        "phi": 0.108,
+        "rows": 315,
+        "ceiling_sqrt_1_minus_phi2": 0.994
       },
       "phi_last_snapshot_within_24h": {
-        "phi": 0.113,
-        "rows": 195,
-        "ceiling_sqrt_1_minus_phi2": 0.994
+        "phi": 0.088,
+        "rows": 220,
+        "ceiling_sqrt_1_minus_phi2": 0.996
       },
       "dominant_day": {
         "day": "2026-11-28",
-        "share_of_squared_anomaly": 0.292,
+        "share_of_squared_anomaly": 0.276,
         "without_it": {
-          "phi": 0.141,
-          "rows": 245,
-          "ceiling_sqrt_1_minus_phi2": 0.99
+          "phi": 0.12,
+          "rows": 270,
+          "ceiling_sqrt_1_minus_phi2": 0.993
         }
       },
       "feature_correlation_with_anomaly": {
-        "gust_kmh": 0.027,
-        "wind_speed_kmh": 0.022,
-        "precipitation_mm": 0.033,
-        "cape_jkg": 0.001,
-        "gust_max_6h": 0.007,
-        "local_hour": -0.012,
-        "is_weekend": -0.062
+        "gust_kmh": 0.031,
+        "wind_speed_kmh": 0.028,
+        "precipitation_mm": 0.028,
+        "cape_jkg": 0.01,
+        "gust_max_6h": 0.011,
+        "local_hour": -0.027,
+        "is_weekend": -0.074
       },
       "strongest_feature": {
         "feature": "is_weekend",
-        "r": -0.062,
-        "ceiling_sqrt_1_minus_r2": 0.998
+        "r": -0.074,
+        "ceiling_sqrt_1_minus_r2": 0.997
       }
     },
     "paired_bootstrap": {
       "ridge": {
         "airport_training_mean": {
-          "diff": -0.01,
+          "diff": -0.0,
           "low": -0.03,
-          "high": 0.01
+          "high": 0.02
         },
         "persistence": {
-          "diff": -0.32,
-          "low": -0.66,
-          "high": 0.14
+          "diff": -0.46,
+          "low": -0.83,
+          "high": 0.07
         },
         "alternative_feature_set": {
           "diff": 0.0,
@@ -376,34 +401,34 @@
       },
       "forest": {
         "airport_training_mean": {
-          "diff": -0.01,
-          "low": -0.05,
-          "high": 0.03
+          "diff": 0.06,
+          "low": -0.0,
+          "high": 0.09
         },
         "persistence": {
-          "diff": -0.32,
-          "low": -0.63,
-          "high": 0.11
+          "diff": -0.41,
+          "low": -0.8,
+          "high": 0.12
         },
         "alternative_feature_set": {
-          "diff": -0.02,
-          "low": -0.05,
-          "high": 0.02
+          "diff": 0.03,
+          "low": -0.01,
+          "high": 0.08
         }
       }
     },
     "paired_bootstrap_forest_minus_ridge": {
-      "diff": 0.0,
-      "low": -0.03,
-      "high": 0.03
+      "diff": 0.06,
+      "low": -0.01,
+      "high": 0.09
     },
     "test_rows_fell_back": {
-      "ridge": 0,
-      "forest": 0
+      "ridge": 2,
+      "forest": 2
     },
     "target_mean_std_train": [
-      5.23,
-      4.85
+      5.25,
+      4.82
     ],
     "bootstrap": {
       "resamples": 10000,

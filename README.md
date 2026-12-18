@@ -2,7 +2,7 @@
 
 ## The Question
 
-This integrated dataset will allow us to predict and explain flight route anomalies and ground arrival delays caused by localized severe weather events. By combining real-time flight vectors with atmospheric metrics (such as wind gusts and convective precipitation), we can model how adverse conditions alter standard descent profiles and cruise velocities. Ultimately, this analysis will help determine the specific weather thresholds that disproportionately increase airspace congestion around major flight corridors.
+This integrated dataset will allow us to predict and explain flight route anomalies and ground arrival delays caused by localized severe weather events. By combining real-time flight vectors with atmospheric metrics (such as wind gusts and convective precipitation), we can model how adverse conditions alter standard descent profiles and cruise velocities. Ultimately, this analysis will help determine the specific weather thresholds that disproportionately increase airspace congestion around major flight corridors. Note: our sources contain no scheduled or actual flight times, so the M7 model predicts airport traffic (aircraft near an airport), not delays; see the Model section.
 
 ## Data Sources
 
@@ -153,12 +153,21 @@ flight-delay-weather-analysis/
 │   ├── clean.py         # M3: builds the cleaned layer from the M2 tables (idempotent, atomic)
 │   ├── clean_config.py  # M3: every threshold and constant, with its reason
 │   ├── validate.py      # M3: data-quality expectations as code (PASS / WARN / STOP)
-│   └── explore.py       # M4: helpers the notebook imports (read-only connection, bootstrap, correlation, figures)
+│   ├── explore.py       # M4: helpers the notebook imports (read-only connection, bootstrap, correlation, figures)
+│   ├── build_training.py    # M7: training table from the serving layer (one transaction, features as of prediction time)
+│   ├── validate_training.py # M7: STOP checks on the training table (valid targets, feature time, one row per unit)
+│   ├── training_config.py   # M7: lead time, split, grids, seeds
+│   ├── traffic_model.py     # M7: ridge and random forest on the anomaly, with the guard (one object each)
+│   ├── train_model.py       # M7: baselines, tuning on training days, one test, model card
+│   └── write_report.py      # M7: writes docs/model_report.md and the README Model block from the card
+├── models/              # M7: model card (airport_traffic_ridge.json) and the fitted models (.joblib)
 ├── tests/               # unit tests for the helpers and an end-to-end run of the notebook
 └── docs/
     ├── sources.md       # Data source cards detailing schema, licensing, and known issues
     ├── cleaning_report.md  # M3: issues register, rules, decisions, counts, limits
-    └── eda_report.md       # M4: what exploration found, how sure we are, what would change it
+    ├── eda_report.md       # M4: what exploration found, how sure we are, what would change it
+    ├── model_report.md     # M7: problem card, leakage audit, baselines, results with uncertainty (generated from the card)
+    └── training_drill.txt  # M7: recorded failure drill of the training-table STOP check
 ```
 
 ## Data Model
@@ -400,7 +409,7 @@ Status: M6 — serving layer built by the pipeline since 2026-12-06; design just
 <!-- M7:BEGIN (written by src/write_report.py from the card) -->
 We predict how many aircraft are near an airport (the OpenSky count within about 28 km) at an ADS-B snapshot, 2 hours ahead, for five Turkish airports, from the weather up to that moment, the clock and the airport's last known count. There are no flight delays in our data, so delays are not predicted (docs/model_report.md, section 1).
 
-Key line (test set, 2026-12-06 to 2026-12-15, 7 days): MAE 2.09 aircraft for the ridge model and 2.09 for the forest, against 2.10 for the best baseline (airport_training_mean); ridge minus baseline -0.01 [-0.03, 0.01], forest minus baseline -0.01 [-0.05, 0.03] (paired bootstrap over days). The difference is not established (the interval contains zero).
+Key line (test set, 2026-12-08 to 2026-12-18, 7 days): MAE 2.04 aircraft for the ridge model and 2.10 for the forest, against 2.04 for the best baseline (airport_training_mean); ridge minus baseline -0.00 [-0.03, 0.02], forest minus baseline 0.06 [-0.00, 0.09] (paired bootstrap over days). The difference is not established (the interval contains zero).
 
 ```bash
 python src/run_pipeline.py --skip-ingest   # rebuilds serving layer, training table, models, card and report
